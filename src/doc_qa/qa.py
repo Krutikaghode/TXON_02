@@ -28,12 +28,31 @@ def clean_reply(reply: str) -> str:
     return _REASONING_RE.sub("", reply).strip()
 
 
+_NOT_FOUND_SENTENCE_RE = re.compile(re.escape(NOT_FOUND_ANSWER.rstrip(".")) + r"\.?", re.IGNORECASE)
+_CITATION_RE = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]")
+# Fewer words than this left after removing the "not found" sentence is not an answer.
+MIN_ANSWER_WORDS = 3
+
+
 def is_not_found(reply: str) -> bool:
+    return interpret_reply(reply)[0] is False
+
+
+def interpret_reply(reply: str) -> tuple[bool, str]:
+    """Return (found, answer text) for a model reply.
+
+    Small models sometimes give the answer and then add the "not found" sentence
+    anyway. That still counts as an answer: the sentence is removed and the rest kept.
+    """
     text = " ".join(reply.split())
-    if NOT_FOUND_ANSWER.lower().rstrip(".") in text.lower():
-        return True
-    # Only treat short replies as "not found", so a real answer that mentions a gap still counts.
-    return len(text) <= 160 and bool(_NOT_FOUND_RE.search(text))
+    rest = " ".join(_NOT_FOUND_SENTENCE_RE.sub(" ", text).split())
+    if len(_CITATION_RE.sub("", rest).split()) < MIN_ANSWER_WORDS:
+        return False, NOT_FOUND_ANSWER
+    # Models sometimes paraphrase the sentence instead of copying it. Only short
+    # replies count, so a real answer that mentions a gap is still an answer.
+    if len(rest) <= 160 and _NOT_FOUND_RE.search(rest):
+        return False, NOT_FOUND_ANSWER
+    return True, rest if rest != text else reply.strip()
 
 
 def answer_question(
@@ -61,12 +80,14 @@ def answer_question(
 
     logger.debug("Top matches: %s", [(m.chunk.label, round(m.score, 3)) for m in matches])
     reply = clean_reply(provider.complete(build_messages(question, matches)))
-    if not reply or is_not_found(reply):
+    logger.debug("Model reply: %r", reply)
+    found, text = interpret_reply(reply)
+    if not found:
         base.matches = matches
         return base
     return Answer(
         question=question,
-        text=reply,
+        text=text,
         found=True,
         matches=matches,
         provider=provider.name,

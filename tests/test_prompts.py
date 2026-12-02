@@ -7,9 +7,18 @@ def _match(text, source="a.txt", line=3):
 
 
 def test_system_prompt_requires_grounding():
-    assert "ONLY" in SYSTEM_PROMPT
+    assert "using only facts from the passages" in SYSTEM_PROMPT
+    assert "Do not use outside knowledge" in SYSTEM_PROMPT
     assert NOT_FOUND_ANSWER in SYSTEM_PROMPT
     assert "[1]" in SYSTEM_PROMPT
+
+
+def test_not_found_is_the_last_resort():
+    # Small models copied the "not found" sentence when it led the prompt, so the
+    # instruction to answer comes first and "not found" is the conditional last rule.
+    assert SYSTEM_PROMPT.index("Answer directly") < SYSTEM_PROMPT.index(NOT_FOUND_ANSWER)
+    assert "Only if no passage contains information" in SYSTEM_PROMPT
+    assert SYSTEM_PROMPT.rstrip().endswith(NOT_FOUND_ANSWER)
 
 
 def test_context_is_numbered_with_sources():
@@ -30,3 +39,4 @@ def test_build_messages():
     user = messages[1]["content"]
     assert "[1] (from a.txt:3)\nIt is here." in user
     assert "Question: Where is it?\n" in user
+    assert user.rstrip().endswith("Start with the answer itself.")

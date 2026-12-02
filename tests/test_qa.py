@@ -1,7 +1,7 @@
 import pytest
 
 from doc_qa.prompts import NOT_FOUND_ANSWER
-from doc_qa.qa import answer_question, clean_reply, is_not_found
+from doc_qa.qa import answer_question, clean_reply, interpret_reply, is_not_found
 from tests.conftest import FakeProvider
 
 
@@ -63,3 +63,37 @@ def test_reasoning_is_removed():
 def test_invalid_question(example_retriever, fake_provider, question, match):
     with pytest.raises(ValueError, match=match):
         answer_question(question, example_retriever, fake_provider)
+
+
+def test_answer_followed_by_not_found_sentence_still_counts(example_retriever):
+    # Seen with Qwen2.5-0.5B-Instruct: the right answer, then the "not found" sentence copied from
+    # the prompt. Before the fix the whole reply was treated as "not found".
+    provider = FakeProvider(f"Employees may work remotely up to three days per week [1]. {NOT_FOUND_ANSWER}")
+    answer = answer_question("How many days can I work remotely?", example_retriever, provider)
+    assert answer.found
+    assert answer.text == "Employees may work remotely up to three days per week [1]."
+    assert answer.matches[0].chunk.label == "remote_work_policy.txt:3"
+
+
+def test_local_prompt_puts_the_answering_passage_first(example_retriever, fake_provider):
+    answer_question("How many days can I work remotely?", example_retriever, fake_provider)
+    user = fake_provider.calls[0][1]["content"]
+    first = user.index("[1] (from remote_work_policy.txt:3)")
+    assert "three days per week" in user[first : first + 200]
+
+
+@pytest.mark.parametrize(
+    "reply, expected",
+    [
+        ("Three days per week [1].", (True, "Three days per week [1].")),
+        (f"{NOT_FOUND_ANSWER} [1]", (False, NOT_FOUND_ANSWER)),
+        (f"[1] {NOT_FOUND_ANSWER.upper()}", (False, NOT_FOUND_ANSWER)),
+        ("", (False, NOT_FOUND_ANSWER)),
+        (
+            f"{NOT_FOUND_ANSWER} However, passage [2] says up to 20 days abroad per year.",
+            (True, "However, passage [2] says up to 20 days abroad per year."),
+        ),
+    ],
+)
+def test_interpret_reply(reply, expected):
+    assert interpret_reply(reply) == expected

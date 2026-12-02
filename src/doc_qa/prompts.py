@@ -6,22 +6,24 @@ from doc_qa.models import Match
 
 NOT_FOUND_ANSWER = "I could not find the answer in the provided documents."
 
-SYSTEM_PROMPT = f"""You answer questions using ONLY the context passages given to you.
+# The answer-first wording matters for small local models: when the "not found"
+# sentence is the most prominent instruction, they tend to reply with it even when
+# the first passage answers the question.
+SYSTEM_PROMPT = f"""You answer questions about a set of documents using the numbered context passages.
 
-Rules:
-- Use only facts stated in the context. Do not use outside knowledge and do not guess.
-- If the context does not contain the answer, reply with exactly this sentence and nothing else:
-  {NOT_FOUND_ANSWER}
-- If the context only partly answers the question, answer that part and say what is missing.
-- Keep the answer short: one to four sentences, or a short list when the question asks for several items.
-- After each fact, cite the passage it came from with its number in square brackets, for example [1]."""
+- Answer directly in one to four sentences, using only facts from the passages. Do not use outside knowledge.
+- Cite the passage number for each fact in square brackets, for example [1].
+- If the passages answer only part of the question, answer that part and say what is missing.
+- Only if no passage contains information that answers the question, reply with this sentence alone:
+  {NOT_FOUND_ANSWER}"""
 
-USER_PROMPT_TEMPLATE = """Context:
+USER_PROMPT_TEMPLATE = """Context passages:
+
 {context}
 
 Question: {question}
 
-Answer using only the context above."""
+Read the passages and answer the question using them. Start with the answer itself."""
 
 # Keeps the prompt within the context window of small local models.
 MAX_CONTEXT_CHARS = 6000
