@@ -75,6 +75,7 @@ docqa -d examples/docs -q "How many days can I work from home?" --provider local
 ```
 
 - The first run downloads `Qwen/Qwen2.5-1.5B-Instruct` (about 3 GB) into the Hugging Face cache. After that it works offline.
+- If the download stops (slow or dropped connection), run the same command again: finished files are kept and it continues where it stopped. Setting `HF_TOKEN` in `.env` gives faster downloads; any token works, a Read token is enough.
 - On Apple Silicon Macs it uses the GPU (`mps`) automatically. Otherwise it uses the CPU, or CUDA if you have it.
 - For a smaller, faster model use `-m Qwen/Qwen2.5-0.5B-Instruct` (about 1 GB). For better answers try `-m Qwen/Qwen2.5-3B-Instruct`. You can also set `LOCAL_MODEL` in `.env`.
 - Any instruction-tuned model with a chat template works. Summarization-only models such as BART or T5 do not.
@@ -132,7 +133,7 @@ docqa -d examples/docs -q "..." -o output/answers.json
 | `-m, --model` | Override the model (also `HF_MODEL` / `OPENAI_MODEL` / `LOCAL_MODEL` in `.env`) |
 | `-c, --show-context` | Print the full text of the passages used |
 | `-o, --output PATH` | Save the answers to `.txt`, `.md` or `.json` |
-| `-v, --verbose` | Show debug logging, including the match scores |
+| `-v, --verbose` | Show debug logging, including match scores and the model's raw reply |
 
 ## How it works
 
@@ -201,6 +202,7 @@ The tool prints a hint under the error for the common Hugging Face problems.
 | `model_not_supported ...` | None of your enabled providers serve that model | Pick another model with `-m` / `HF_MODEL`, or enable more providers |
 | `402 Payment Required` | Free monthly credit used up | Wait for the reset, or use `--provider local` or `--provider openai` |
 | `Local mode needs extra packages` | transformers/torch not installed | `pip install -e ".[local]"` |
+| `Could not download local model ...` | Download timed out or the connection dropped | Run the command again to resume, use `-m Qwen/Qwen2.5-0.5B-Instruct` (1 GB), or set `HF_TOKEN` for faster downloads |
 | `... has no chat template` | Local model is not a chat model | Use an instruct model such as `Qwen/Qwen2.5-1.5B-Instruct` |
 | `No .txt files found` | Wrong folder, or files have another extension | Point `-d` at a folder with `.txt` files |
 | Answer is "could not find" although the info exists | The question shares no words with the passage | Rephrase with words from the document, raise `-k`, or check with `--search-only` |
