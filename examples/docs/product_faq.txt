@@ -1,0 +1,13 @@
+SensorHub Product FAQ
+
+SensorHub is a data logger that records camera, radar and CAN bus signals from test vehicles. It stores recordings on removable 4 TB SSD cartridges.
+
+A full cartridge holds about 6 hours of recording with two cameras and one radar. With four cameras the recording time drops to about 3 hours.
+
+Recordings are uploaded to the cloud when the cartridge is inserted into a docking station. Upload speed is limited by the site network and is typically 1 to 2 TB per hour.
+
+The device runs from 9 to 32 volts and draws about 60 watts while recording. It should be connected to a fused circuit of at least 10 amps.
+
+Firmware updates are installed from the docking station. The latest firmware version is 3.4, which added support for time synchronisation over PTP.
+
+The warranty period is two years from delivery. Damaged cartridges are replaced free of charge during the warranty period if the damage was not caused by misuse.
