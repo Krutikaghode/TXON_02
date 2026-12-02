@@ -62,10 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.WARNING,
-        format="%(levelname)s: %(message)s",
-    )
+    # --verbose only turns on this tool's own debug logs. Libraries such as httpx and
+    # huggingface_hub stay at WARNING, otherwise every HTTP request is printed.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
+    logger.setLevel(logging.DEBUG if args.verbose else logging.WARNING)
     _load_dotenv()
 
     try:

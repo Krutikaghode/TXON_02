@@ -85,3 +85,13 @@ def test_missing_folder(capsys):
 def test_real_provider_lookup_without_key(capsys):
     assert run("-q", "hotel", "-p", "openai") == 1
     assert "OPENAI_API_KEY" in capsys.readouterr().err
+
+
+def test_verbose_only_enables_app_logs(fake, monkeypatch):
+    import logging
+
+    monkeypatch.setattr(logging.getLogger("doc_qa"), "level", logging.NOTSET)
+    assert run("-q", "hotel", "-v") == 0
+    assert logging.getLogger("doc_qa").isEnabledFor(logging.DEBUG)
+    assert not logging.getLogger("httpcore").isEnabledFor(logging.DEBUG)
+    assert not logging.getLogger("huggingface_hub").isEnabledFor(logging.INFO)
