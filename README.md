@@ -47,18 +47,32 @@ _The exact wording and scores will vary between models and documents._
 
 ## Setup
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer. CI tests 3.10 to 3.13, and it also runs on 3.15 on macOS. If `pip` later can't find a `torch` build for your Python version (local mode only), create the virtual environment with Python 3.12 instead, for example `python3.12 -m venv .venv`.
 
 ```bash
 git clone https://github.com/Krutikaghode/TXON_02.git
 cd TXON_02
-python -m venv .venv
+python3 -m venv .venv            # Windows: python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e .                 # or: pip install -r requirements.txt
+pip install -e .                 # the app only
+# or, to also get local mode and the test tools in one go:
+pip install -e ".[dev,local]"
 cp .env.example .env
 ```
 
-Then put your key in `.env`:
+The virtual environment is only active in the terminal where you activated it. In every new terminal, `cd` into the project folder and run `source .venv/bin/activate` again before using `docqa`.
+
+Check that the install works. This runs a search with no key and no model download:
+
+```bash
+docqa -d examples/docs -s -q "hotel Zurich"
+```
+
+### API keys
+
+You only need a key for the provider you use. Local mode (`--provider local`) and search only (`--search-only`) need no key and no `.env` at all.
+
+Put the key for your provider in `.env`:
 
 - **Hugging Face:** go to <https://huggingface.co/settings/tokens>, click **Create new token**, choose **Fine-grained**, tick **Make calls to Inference Providers**, and set the token as `HF_TOKEN`. A plain **Read** token is not enough and fails with `403 Forbidden`.
 - **OpenAI:** create a key at <https://platform.openai.com/api-keys> and set `OPENAI_API_KEY`.
@@ -80,6 +94,7 @@ docqa -d examples/docs -q "How many days can I work from home?" --provider local
 - For a smaller, faster model use `-m Qwen/Qwen2.5-0.5B-Instruct` (about 1 GB). For better answers try `-m Qwen/Qwen2.5-3B-Instruct`. You can also set `LOCAL_MODEL` in `.env`.
 - Any instruction-tuned model with a chat template works. Summarization-only models such as BART or T5 do not.
 - Small models follow the "answer only from the context" rule less reliably than the hosted ones. Use `--show-context` to check the passages they answered from.
+- Add `-v` to see the matched passages with their scores and the model's raw reply. This shows whether an unexpected "could not find" came from the search or from the model.
 
 ## Usage
 
@@ -117,7 +132,7 @@ docqa -d examples/docs -q "..." -m openai/gpt-oss-20b:cheapest
 docqa -d examples/docs -q "..." -o output/answers.json
 ```
 
-`-d` takes a folder (searched recursively for `.txt` files) or a single `.txt` file. If you did not install the package, run it as a module from the `src` folder instead: `PYTHONPATH=src python -m doc_qa -d examples/docs -q "..."`.
+`-d` takes a folder (searched recursively for `.txt` files) or a single `.txt` file. If you installed the dependencies with `pip install -r requirements.txt` instead of `pip install -e .`, the `docqa` command is not available. Run it as a module from the project folder instead: `PYTHONPATH=src python -m doc_qa -d examples/docs -q "..."`.
 
 ### Options
 
@@ -196,6 +211,9 @@ The tool prints a hint under the error for the common Hugging Face problems.
 
 | Error | Cause | Fix |
 |---|---|---|
+| `docqa: command not found` | The virtual environment is not active in this terminal, or the package was not installed | `cd` into the project, run `source .venv/bin/activate`, and if needed `pip install -e .` |
+| `python: command not found` (macOS) | macOS only ships `python3` | Use `python3 -m venv .venv`; inside the activated venv `python` works |
+| `No matching distribution found for torch` | No torch build for your Python version yet | Create the venv with Python 3.12: `python3.12 -m venv .venv` |
 | `No API key for huggingface` | `HF_TOKEN` not set | Add it to `.env`, or use `--provider local` (no token) |
 | `403 Forbidden ... does not have sufficient permissions to call Inference Providers` | Token is a "Read" token | Create a fine-grained token with **Make calls to Inference Providers** |
 | `401 Unauthorized` | Token is wrong or revoked | Create a new token |
